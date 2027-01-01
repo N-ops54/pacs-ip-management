@@ -3,9 +3,9 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 CREATE TABLE IF NOT EXISTS roles (
   id SMALLSERIAL PRIMARY KEY,
-  role_name VARCHAR(20) NOT NULL UNIQUE CHECK (role_name IN ('ADMIN', 'USER'))
+  role_name VARCHAR(20) NOT NULL UNIQUE CHECK (role_name IN ('ADMIN', 'BME'))
 );
-INSERT INTO roles (role_name) VALUES ('ADMIN'), ('USER') ON CONFLICT (role_name) DO NOTHING;
+INSERT INTO roles (role_name) VALUES ('ADMIN'), ('BME') ON CONFLICT (role_name) DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS users (
   id BIGSERIAL PRIMARY KEY,
@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS user_ip_submissions (
   id BIGSERIAL PRIMARY KEY,
   modality_id BIGINT NOT NULL UNIQUE REFERENCES pacs_modalities(id) ON DELETE CASCADE,
   submitted_ip INET NOT NULL,
+  location VARCHAR(255),
   submitted_by BIGINT NOT NULL REFERENCES users(id),
   submitted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -44,6 +45,7 @@ CREATE TABLE IF NOT EXISTS user_ip_submission_history (
   id BIGSERIAL PRIMARY KEY,
   modality_id BIGINT NOT NULL REFERENCES pacs_modalities(id) ON DELETE CASCADE,
   submitted_ip INET NOT NULL,
+  location VARCHAR(255),
   submitted_by BIGINT NOT NULL REFERENCES users(id),
   action VARCHAR(10) NOT NULL CHECK (action IN ('INSERT', 'UPDATE')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -58,7 +60,7 @@ CREATE OR REPLACE VIEW admin_modality_ip_status AS
 SELECT
   m.id, m.source_serial_no, m.ae_title, m.device_name, m.description,
   m.pacs_ip::text AS pacs_ip, m.port,
-  s.submitted_ip::text AS submitted_ip,
+  s.submitted_ip::text AS submitted_ip, s.location,
   u.username AS submitted_by,
   s.submitted_at, s.updated_at AS submission_updated_at,
   CASE

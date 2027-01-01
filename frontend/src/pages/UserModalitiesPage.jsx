@@ -15,9 +15,12 @@ export default function UserModalitiesPage({
   error,
   onRefresh,
   onSaveIp,
+  onCheckDuplicates,
 }) {
   const [search, setSearch] = useState('');
   const [drafts, setDrafts] = useState({});
+  const [locationDrafts, setLocationDrafts] = useState({});
+  const [draftDuplicateFlags, setDraftDuplicateFlags] = useState({});
   const [fieldErrors, setFieldErrors] = useState({});
   const [saving, setSaving] = useState({});
   const [page, setPage] = useState(1);
@@ -54,7 +57,16 @@ export default function UserModalitiesPage({
     setFieldErrors((prev) => ({ ...prev, [row.id]: '' }));
     setSaving((prev) => ({ ...prev, [row.id]: true }));
     try {
-      await onSaveIp(row.id, raw, row.ae_title);
+      const check = await onCheckDuplicates(row.id, raw);
+      const flags = check.duplicate_flags || {};
+      setDraftDuplicateFlags((prev) => ({ ...prev, [row.id]: flags }));
+      const duplicateLabels = Object.entries(flags)
+        .filter(([, value]) => value === 'DUPLICATE')
+        .map(([key]) => key.replaceAll('_', ' '));
+      if (duplicateLabels.length && !window.confirm(`Duplicate warning: ${duplicateLabels.join(', ')}. Save this IP anyway?`)) return;
+      await onSaveIp(row.id, raw, locationDrafts[row.id] ?? row.location ?? '', row.ae_title);
+    } catch (error) {
+      setFieldErrors((prev) => ({ ...prev, [row.id]: error.message || 'Unable to check or save submission' }));
     } finally {
       setSaving((prev) => ({ ...prev, [row.id]: false }));
     }
@@ -70,12 +82,12 @@ export default function UserModalitiesPage({
           <p className="eyebrow">IP Submission</p>
           <h1>Register / Update Machine IP</h1>
           <p className="muted">
-            AE Title, description, and device name are read-only. Enter a valid IPv4 address to save.
+            AE Title, description, and device name are read-only. Enter a valid IPv4 address and optional location to save.
           </p>
         </div>
         <div className="head-actions">
           <span className="user-tip">
-            <ShieldCheck size={15} /> Only IP address is editable
+            <ShieldCheck size={15} /> IP address and Location are editable
           </span>
           <button type="button" className="btn-secondary" onClick={onRefresh}>
             <RefreshCw size={15} /> Refresh
@@ -114,6 +126,8 @@ export default function UserModalitiesPage({
                   <th>Description</th>
                   <th>Device Name</th>
                   <th>IP Address</th>
+                  <th>Location</th>
+                  <th>Duplicate Warnings</th>
                   <th>Status</th>
                   <th>Action</th>
                 </tr>
@@ -123,7 +137,14 @@ export default function UserModalitiesPage({
                   const val = drafts[r.id] ?? r.submitted_ip ?? '';
                   const err = fieldErrors[r.id];
                   const isBusy = Boolean(saving[r.id]);
-                  const hasSubmitted = Boolean(r.submitted_ip);
+                  const hasSubmitted = r.submission_status === 'SUBMITTED';
+                  const flags = {
+                    ae_title_duplicate: r.ae_title_duplicate,
+                    pacs_ip_duplicate: r.pacs_ip_duplicate,
+                    submitted_ip_duplicate: r.submitted_ip_duplicate,
+                    cross_reference_ip_conflict: r.cross_reference_ip_conflict,
+                    ...draftDuplicateFlags[r.id],
+                  };
 
                   return (
                     <tr key={r.id}>
@@ -142,12 +163,40 @@ export default function UserModalitiesPage({
                                 setFieldErrors((prev) => ({ ...prev, [r.id]: '' }));
                               }
                             }}
+                            onBlur={(e) => {
+                              const ip = e.target.value.trim();
+                              if (!isValidIPv4(ip)) return;
+                              onCheckDuplicates(r.id, ip)
+                                .then((result) => setDraftDuplicateFlags((prev) => ({ ...prev, [r.id]: result.duplicate_flags })))
+                                .catch(() => {});
+                            }}
                             onKeyDown={(e) => {
                               if (e.key === 'Enter') handleSave(r);
                             }}
                             aria-label={`IP address for ${r.ae_title}`}
                           />
                           {err && <span className="field-error">{err}</span>}
+                        </div>
+                      </td>
+                      <td>
+                        <input
+                          className="location-input"
+                          type="text"
+                          maxLength={255}
+                          placeholder="Enter location"
+                          value={locationDrafts[r.id] ?? r.location ?? ''}
+                          onChange={(e) => setLocationDrafts((prev) => ({ ...prev, [r.id]: e.target.value }))}
+                          aria-label={`Location for ${r.ae_title}`}
+                        />
+                      </td>
+                      <td>
+                        <div className="duplicate-warning-list">
+                          {Object.entries(flags).filter(([, value]) => value === 'DUPLICATE').map(([key]) => (
+                            <span key={key} className="duplicate-warning" title={`Duplicate ${key.replaceAll('_', ' ')}`}>
+                              {key.replaceAll('_', ' ')}
+                            </span>
+                          ))}
+                          {!Object.values(flags).some((value) => value === 'DUPLICATE') && <span className="muted">No duplicate warnings</span>}
                         </div>
                       </td>
                       <td>

@@ -56,6 +56,22 @@ export default function App() {
     [pushToast]
   );
 
+  useEffect(() => {
+    if (!session) return undefined;
+    let active = true;
+    request('/api/auth/me', session.token)
+      .then(({ user }) => {
+        if (!active || user.role === session.user.role) return;
+        const refreshed = { ...session, user };
+        localStorage.setItem('pacs_session', JSON.stringify(refreshed));
+        setSession(refreshed);
+      })
+      .catch(() => {
+        if (active) logout();
+      });
+    return () => { active = false; };
+  }, [session, logout]);
+
   const loadData = useCallback(async () => {
     if (!session) return;
     setLoading(true);
@@ -90,14 +106,15 @@ export default function App() {
   }, [loadData]);
 
   const handleSaveIp = useCallback(
-    async (id, ip, aeTitle) => {
+    async (id, ip, location, aeTitle) => {
       try {
-        await request(`/api/user/modalities/${id}/ip`, session.token, {
+        const saved = await request(`/api/user/modalities/${id}/ip`, session.token, {
           method: 'PUT',
-          body: JSON.stringify({ ip }),
+          body: JSON.stringify({ ip, location }),
         });
-        pushToast(`IP address saved for ${aeTitle}.`, 'success');
+        pushToast(`IP address and Location saved for ${aeTitle}.`, 'success');
         await loadData();
+        return saved;
       } catch (err) {
         pushToast(err.message, 'error');
         if (err.status === 401) logout();
@@ -106,11 +123,24 @@ export default function App() {
     [session, pushToast, loadData, logout]
   );
 
+  const handleCheckDuplicates = useCallback((id, ip) => request(
+    `/api/user/modalities/${id}/duplicate-check`, session.token, {
+      method: 'POST',
+      body: JSON.stringify({ ip }),
+    }
+  ), [session]);
+
+  const handleLoadHistory = useCallback((id) => request(
+    `/api/admin/modalities/${id}/history`, session.token
+  ), [session]);
+
   if (!session) {
     return <LoginPage onLogin={handleLogin} />;
   }
 
   const isAdmin = session.user.role === 'ADMIN';
+  const isBme = session.user.role === 'BME';
+  if (!isAdmin && !isBme) return <LoginPage onLogin={handleLogin} />;
 
   return (
     <Layout
@@ -153,6 +183,7 @@ export default function App() {
                 loading={loading}
                 error={error}
                 onRefresh={loadData}
+                onLoadHistory={handleLoadHistory}
               />
             ) : (
               <UserModalitiesPage
@@ -161,6 +192,7 @@ export default function App() {
                 error={error}
                 onRefresh={loadData}
                 onSaveIp={handleSaveIp}
+                onCheckDuplicates={handleCheckDuplicates}
               />
             )
           }

@@ -5,12 +5,14 @@ import {
   ErrorState,
   LoadingState,
   Pagination,
+  StatusBadge,
 } from '../components/StatusBadge.jsx';
 
 export default function ReferenceDataPage({ rows, loading, error, onRefresh }) {
   const [search, setSearch] = useState('');
   const [sortKey, setSortKey] = useState('ae_title');
   const [sortDir, setSortDir] = useState('asc');
+  const [validationFilter, setValidationFilter] = useState('ALL');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
 
@@ -25,15 +27,14 @@ export default function ReferenceDataPage({ rows, loading, error, onRefresh }) {
 
   const processed = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list = q
-      ? rows.filter((r) =>
-          [r.ae_title, r.device_name, r.description, r.pacs_ip, r.port]
-            .filter((v) => v !== null && v !== undefined)
-            .join(' ')
-            .toLowerCase()
-            .includes(q)
-        )
-      : rows;
+    const list = rows.filter((r) => validationFilter === 'ALL' || r.mapping_validation_status === validationFilter)
+      .filter((r) => q
+      ? [r.ae_title, r.device_name, r.description, r.pacs_ip, r.port]
+          .filter((v) => v !== null && v !== undefined)
+          .join(' ')
+          .toLowerCase()
+          .includes(q)
+      : true);
 
     return [...list].sort((a, b) => {
       const av = a[sortKey] ?? '';
@@ -48,7 +49,7 @@ export default function ReferenceDataPage({ rows, loading, error, onRefresh }) {
       });
       return sortDir === 'asc' ? cmp : -cmp;
     });
-  }, [rows, search, sortKey, sortDir]);
+  }, [rows, search, validationFilter, sortKey, sortDir]);
 
   const totalPages = Math.max(1, Math.ceil(processed.length / pageSize));
   const safePage = Math.min(page, totalPages);
@@ -90,7 +91,14 @@ export default function ReferenceDataPage({ rows, loading, error, onRefresh }) {
         <div className="panel-head">
           <div>
             <h3>PACS Reference Mapping</h3>
-            <p className="muted">Read-only reference IP and port definitions</p>
+            <p className="muted">Duplicate validation compares only trimmed, case-insensitive AE_TITLE and IP_ADDRESS values.</p>
+          </div>
+          <div className="chip-group" role="group" aria-label="Filter PACS mapping validation status">
+            {['ALL', 'UNIQUE', 'DUPLICATE_AE_TITLE', 'DUPLICATE_IP', 'MULTIPLE_ISSUES'].map((status) => (
+              <button key={status} type="button" className={`chip${validationFilter === status ? ' active' : ''}`} onClick={() => { setValidationFilter(status); setPage(1); }}>
+                {status === 'ALL' ? `All (${rows.length})` : `${status.replaceAll('_', ' ')} (${rows.filter((row) => row.mapping_validation_status === status).length})`}
+              </button>
+            ))}
           </div>
           <div className="search-box">
             <Search size={15} />
@@ -113,20 +121,26 @@ export default function ReferenceDataPage({ rows, loading, error, onRefresh }) {
             <table>
               <thead>
                 <tr>
-                  {renderSort('AE Title', 'ae_title')}
+                  {renderSort('AE_TITLE', 'ae_title')}
                   {renderSort('Device Name', 'device_name')}
                   {renderSort('Description', 'description')}
-                  {renderSort('PACS IP', 'pacs_ip')}
+                  {renderSort('IP_ADDRESS', 'pacs_ip')}
+                  {renderSort('AE_TITLE Duplicate', 'ae_title_duplicate')}
+                  {renderSort('IP Duplicate', 'ip_duplicate')}
+                  {renderSort('Validation Status', 'mapping_validation_status')}
                   {renderSort('Port', 'port')}
                 </tr>
               </thead>
               <tbody>
                 {paged.map((r) => (
-                  <tr key={r.id}>
+                  <tr key={r.id} className={r.mapping_validation_status === 'UNIQUE' ? '' : 'duplicate-row'}>
                     <td className="strong">{r.ae_title}</td>
                     <td>{r.device_name}</td>
                     <td className="description">{r.description || '—'}</td>
                     <td className="mono gold-text">{r.pacs_ip}</td>
+                    <td><StatusBadge value={r.ae_title_duplicate} title={r.ae_title_duplicate === 'DUPLICATE' ? 'AE_TITLE matches another mapping after trimming and case folding.' : 'AE_TITLE is unique in the PACS mapping dataset.'} /></td>
+                    <td><StatusBadge value={r.ip_duplicate} title={r.ip_duplicate === 'DUPLICATE' ? 'IP_ADDRESS matches another mapping after trimming and case folding.' : 'IP_ADDRESS is unique or empty in the PACS mapping dataset.'} /></td>
+                    <td><StatusBadge value={r.mapping_validation_status} /></td>
                     <td className="mono">{r.port ?? '—'}</td>
                   </tr>
                 ))}

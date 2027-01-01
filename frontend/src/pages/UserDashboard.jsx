@@ -46,8 +46,8 @@ export default function UserDashboard({ rows, loading, error, onRefresh }) {
     <>
       <section className="page-head">
         <div>
-          <p className="eyebrow">User Portal</p>
-          <h1>Modality IP Registration</h1>
+          <p className="eyebrow">BME Portal</p>
+          <h1>BME Dashboard</h1>
           <p className="muted">
             Track your modality IP submissions. PACS reference details remain hidden.
           </p>

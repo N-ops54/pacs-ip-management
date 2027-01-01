@@ -26,16 +26,16 @@ export function StatCard({ label, value, icon, tone = 'gold', hint, onClick }) {
   );
 }
 
-export function StatusBadge({ value }) {
+export function StatusBadge({ value, title }) {
   const v = String(value || 'PENDING').toUpperCase();
   const cls =
-    v === 'MATCH' || v === 'SUBMITTED'
+    v === 'MATCH' || v === 'SUBMITTED' || v === 'UNIQUE'
       ? 'green'
-      : v === 'MISMATCH'
+      : v === 'MISMATCH' || v === 'DUPLICATE' || v.startsWith('DUPLICATE_') || v === 'MULTIPLE_ISSUES'
         ? 'red'
         : 'gold';
   return (
-    <span className={`status-badge ${cls}`}>
+    <span className={`status-badge ${cls}`} title={title}>
       <i />
       {v}
     </span>

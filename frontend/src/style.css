@@ -858,6 +858,46 @@ tbody tr:hover {
   background: rgba(245, 197, 66, 0.12);
 }
 
+.duplicate-row {
+  box-shadow: inset 4px 0 0 var(--mismatch-red);
+}
+
+.duplicate-warning-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 170px;
+}
+
+.duplicate-warning {
+  display: inline-block;
+  color: var(--mismatch-red);
+  background: rgba(255, 98, 98, 0.12);
+  border: 1px solid rgba(255, 98, 98, 0.42);
+  border-radius: 999px;
+  padding: 3px 7px;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.72);
+}
+
+.history-dialog {
+  width: min(1000px, 100%);
+  max-height: min(80vh, 700px);
+  overflow: auto;
+  margin: 0;
+  border-color: var(--border-gold);
+}
+
 /* Status Badge */
 .status-badge {
   display: inline-flex;
@@ -969,6 +1009,25 @@ tbody tr:hover {
   font-size: 14px;
   outline: none;
   transition: border-color 0.16s, box-shadow 0.16s;
+}
+
+.location-input {
+  width: 190px;
+  min-height: 36px;
+  background: var(--bg-main);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 8px 10px;
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.16s, box-shadow 0.16s;
+}
+
+.location-input:focus {
+  border-color: var(--gold-neon);
+  box-shadow: 0 0 0 2px rgba(255, 215, 0, 0.2);
 }
 
 .ip-input:focus {

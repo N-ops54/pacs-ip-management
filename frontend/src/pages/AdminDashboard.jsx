@@ -133,6 +133,22 @@ export default function AdminDashboard({
           hint={`${pct(stats.pending)}% awaiting IP`}
           onClick={() => navigate('/ip-validation')}
         />
+        <StatCard
+          label="Duplicate AE_TITLE"
+          value={stats.duplicate_ae_title || 0}
+          tone="red"
+          icon={<CircleAlert />}
+          hint="Affected modality records"
+          onClick={() => navigate('/modalities')}
+        />
+        <StatCard
+          label="Duplicate IP Addresses"
+          value={stats.duplicate_ip_address || 0}
+          tone="red"
+          icon={<CircleAlert />}
+          hint="PACS, submitted, or cross-reference conflicts"
+          onClick={() => navigate('/modalities')}
+        />
       </section>
 
       <div className="dashboard-grid">

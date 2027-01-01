@@ -7,7 +7,9 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "import:excel": "node scripts/importExcel.js",
-    "user:create": "node scripts/createUser.js"
+    "user:create": "node scripts/createUser.js",
+    "test": "node --test test/*.test.js",
+    "test:integration": "node --test test/api.integration.test.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

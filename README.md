@@ -1,13 +1,13 @@
 # PACS AE Title – IP Mapping MVP
 
-A starter application with a dark React dashboard, Express API, PostgreSQL schema, role-based Admin/User access, and Excel import.
+A React/Vite, Express, and PostgreSQL portal for PACS modality IP registration, BME-managed locations, validation, and duplicate warnings.
 
 ## Included
 - `schema.sql`: tables, constraints, indexes, and an admin-facing view.
 - `backend/scripts/importExcel.js`: imports the supplied PACS mapping workbook into `pacs_modalities`.
-- `backend/scripts/createUser.js`: creates an ADMIN or USER account with a bcrypt password hash.
+- `backend/scripts/createUser.js`: creates an ADMIN or BME account with a bcrypt password hash.
 - Express API with JWT authentication and server-side role checks.
-- React/Vite frontend with separate Admin and User experiences.
+- React/Vite frontend with separate Admin and BME experiences.
 - `.env.dev.example` and `.env.prod.example` to keep environments separate.
 
 ## Requirements
@@ -23,11 +23,18 @@ CREATE DATABASE pacs_ip_dev;
 CREATE DATABASE pacs_ip_prod;
 ```
 
-Apply the schema separately to each database:
+For a new database, apply the schema:
 
 ```bash
 psql -U postgres -d pacs_ip_dev -f backend/schema.sql
 psql -U postgres -d pacs_ip_prod -f backend/schema.sql
+```
+
+For an existing database, preserve its tables and data by applying the migrations in order. Apply these to development first; do not run them against production without a reviewed deployment plan:
+
+```bash
+psql -U postgres -d pacs_ip_dev -f backend/migrations/add_submission_location.sql
+psql -U postgres -d pacs_ip_dev -f backend/migrations/rename_user_role_to_bme.sql
 ```
 
 Use the production database only after review, access approval, and deployment hardening.
@@ -66,7 +73,7 @@ The import is an upsert by AE Title. The workbook's `IP Address` is saved as the
 ```bash
 cd backend
 npm run user:create -- admin ADMIN
-npm run user:create -- operator USER
+npm run user:create -- biomedical-engineer BME
 ```
 
 The script prompts for a password. Create separate accounts for each person; do not share accounts.
@@ -88,19 +95,23 @@ cp .env.example .env
 npm run dev
 ```
 
-Open `http://localhost:5173`.
+Open `http://localhost:5173`. Production builds retain the `/pacs-ip/` deployment prefix from `frontend/vite.config.js`.
 
 ## API
 - `POST /api/auth/login` – login
 - `GET /api/auth/me` – current user
-- `GET /api/user/modalities` – USER-safe columns only
-- `PUT /api/user/modalities/:id/ip` – submit/update IP
+- `GET /api/user/modalities` – BME-safe modality data and duplicate flags
+- `POST /api/user/modalities/:id/duplicate-check` – pre-submit duplicate statuses only; never returns PACS IPs
+- `PUT /api/user/modalities/:id/ip` – submit/update IP and Location
 - `GET /api/admin/dashboard` – ADMIN summary
-- `GET /api/admin/modalities` – full records, including PACS and submitted IPs
+- `GET /api/admin/modalities` – complete records and duplicate flags
+- `GET /api/admin/modalities/:id/history` – submission history including Location
 
 ## MVP behaviour
-- USER sees AE Title, Description, Device Name, and an editable IP field only.
-- ADMIN sees all imported columns, PACS reference IP, submitted IP, submitter, timestamps, and match status.
+- BME sees AE Title, Description, Device Name, their own submitted IP and Location, and server-generated duplicate statuses. PACS reference IPs and other BME-owned submissions are not returned.
+- ADMIN sees all imported columns, PACS reference IP, latest submitted IP and Location, submitter, timestamps, validation status, and all duplicate flags.
+- Location is nullable submission metadata in `user_ip_submissions` and its history table. It has no effect on matching or duplicate checks.
+- Duplicate statuses are calculated from normalized current database values. The `pacs_modalities.ae_title` unique constraint remains in place; Excel import reports and skips every source row in a duplicate AE_TITLE group before upserting.
 - A match is computed server-side from `pacs_ip = submitted_ip`; the Admin row receives a green highlight. Mismatch is red; no submission is amber.
 - A user can update their current IP submission. Each change is appended to `user_ip_submission_history`.
 - Users cannot access admin endpoints or PACS reference IP through the User API.
@@ -108,6 +119,31 @@ Open `http://localhost:5173`.
 ## Important implementation notes
 1. This MVP compares against the PACS IP snapshot imported from Excel. It does not query live PACS.
 2. IP submission does not change PACS or HIS. It only records a proposed/observed machine IP in this portal.
-3. The initial role model is `ADMIN` and `USER`. Add hospital SSO and approved role provisioning before production use.
+3. The role model is `ADMIN` and `BME`. Existing databases must run the role migration to rename USER while preserving its role ID and user associations.
 4. Use HTTPS, secure secret management, backups, restricted DB network access, and hospital security review before production.
-5. A USER can currently submit an IP for any listed modality. If users should be restricted to assigned departments/modalities, add an assignment table and enforce it in the API.
+5. A BME can create or update only a modality submission owned by that BME account. Add an assignment table if accounts should also be restricted to departments or modality groups.
+
+## Tests
+
+Run backend unit tests and syntax checks:
+
+```bash
+cd backend
+npm test
+node --check src/server.js
+```
+
+Run API/database integration tests only against `pacs_ip_dev`. These tests create uniquely named temporary records and remove only those fixtures afterward:
+
+```powershell
+$env:RUN_DB_INTEGRATION_TESTS = "1"
+npm run test:integration
+Remove-Item Env:RUN_DB_INTEGRATION_TESTS
+```
+
+Build the production frontend (outputs to `frontend/dist` with `/pacs-ip/` assets):
+
+```bash
+cd frontend
+npm run build
+```

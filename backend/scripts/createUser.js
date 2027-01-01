@@ -5,7 +5,7 @@ import 'dotenv/config';
 import { pool } from '../src/db.js';
 const [username, roleArg] = process.argv.slice(2);
 const role = String(roleArg || '').toUpperCase();
-if (!username || !['ADMIN','USER'].includes(role)) { console.error('Usage: npm run user:create -- <username> <ADMIN|USER>'); process.exit(1); }
+if (!username || !['ADMIN','BME'].includes(role)) { console.error('Usage: npm run user:create -- <username> <ADMIN|BME>'); process.exit(1); }
 const rl = readline.createInterface({ input, output });
 const password = await rl.question('Password (input will be visible): ');
 rl.close();

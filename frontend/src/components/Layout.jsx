@@ -23,7 +23,7 @@ const ADMIN_META = {
   '/settings': { section: 'Account', label: 'Settings', title: 'Portal Settings' },
 };
 
-const USER_META = {
+const BME_META = {
   '/dashboard': { section: 'Workspace', label: 'Dashboard', title: 'Registration Dashboard' },
   '/modalities': { section: 'Workspace', label: 'Modalities / IP Submission', title: 'Modality IP Submission' },
   '/settings': { section: 'Account', label: 'Settings', title: 'Portal Settings' },
@@ -33,7 +33,7 @@ export default function Layout({ user, onLogout, onRefresh, refreshing, toasts, 
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
   const isAdmin = user.role === 'ADMIN';
-  const metaMap = isAdmin ? ADMIN_META : USER_META;
+  const metaMap = isAdmin ? ADMIN_META : BME_META;
   const meta = metaMap[location.pathname] || metaMap['/dashboard'];
 
   const closeDrawer = () => setMobileOpen(false);
@@ -159,7 +159,7 @@ export default function Layout({ user, onLogout, onRefresh, refreshing, toasts, 
           </div>
 
           <div className="top-actions">
-            <span className="role-pill">{isAdmin ? 'ADMIN ACCESS' : 'USER ACCESS'}</span>
+            <span className="role-pill">{isAdmin ? 'ADMIN ACCESS' : 'BME ACCESS'}</span>
             <button
               type="button"
               className="icon-btn"
