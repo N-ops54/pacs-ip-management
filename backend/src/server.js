@@ -72,4 +72,6 @@ app.get('/api/admin/modalities', authenticate, requireRole('ADMIN'), async (_req
 
 app.use((err,_req,res,_next) => { console.error(err); res.status(500).json({ error: 'Unexpected server error' }); });
 const port = Number(process.env.PORT || 4000);
-app.listen(port, () => console.log(`PACS IP API listening on http://localhost:${port}`));
+// Default to localhost only: reachable through nginx, not directly from the network.
+const host = process.env.HOST || '127.0.0.1';
+app.listen(port, host, () => console.log(`PACS IP API listening on http://${host}:${port}`));
