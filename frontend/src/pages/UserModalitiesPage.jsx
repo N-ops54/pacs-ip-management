@@ -119,7 +119,7 @@ export default function UserModalitiesPage({
           <EmptyState />
         ) : (
           <div className="table-scroll">
-            <table>
+            <table className="responsive-cards">
               <thead>
                 <tr>
                   <th>AE Title</th>
@@ -148,10 +148,10 @@ export default function UserModalitiesPage({
 
                   return (
                     <tr key={r.id}>
-                      <td className="strong">{r.ae_title}</td>
-                      <td className="description">{r.description || '—'}</td>
-                      <td>{r.device_name}</td>
-                      <td>
+                      <td className="strong" data-label="AE Title">{r.ae_title}</td>
+                      <td className="description" data-label="Description">{r.description || '—'}</td>
+                      <td data-label="Device Name">{r.device_name}</td>
+                      <td data-label="IP Address">
                         <div className="ip-cell">
                           <input
                             className={`ip-input${err ? ' invalid' : ''}`}
@@ -178,7 +178,7 @@ export default function UserModalitiesPage({
                           {err && <span className="field-error">{err}</span>}
                         </div>
                       </td>
-                      <td>
+                      <td data-label="Location">
                         <input
                           className="location-input"
                           type="text"
@@ -189,7 +189,7 @@ export default function UserModalitiesPage({
                           aria-label={`Location for ${r.ae_title}`}
                         />
                       </td>
-                      <td>
+                      <td data-label="Duplicate Warnings">
                         <div className="duplicate-warning-list">
                           {Object.entries(flags).filter(([, value]) => value === 'DUPLICATE').map(([key]) => (
                             <span key={key} className="duplicate-warning" title={`Duplicate ${key.replaceAll('_', ' ')}`}>
@@ -199,10 +199,10 @@ export default function UserModalitiesPage({
                           {!Object.values(flags).some((value) => value === 'DUPLICATE') && <span className="muted">No duplicate warnings</span>}
                         </div>
                       </td>
-                      <td>
+                      <td data-label="Status">
                         <StatusBadge value={hasSubmitted ? 'SUBMITTED' : 'PENDING'} />
                       </td>
-                      <td>
+                      <td data-label="Action">
                         <button
                           type="button"
                           className="btn-primary btn-sm"
